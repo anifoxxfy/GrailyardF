@@ -1,0 +1,18 @@
+GRAILYARD STREET POP V4 — FIXED PACKAGE
+
+IMPORTANT: Open index.html in the root of this extracted folder.
+Do not open the CHANGELOG or preview file as the website.
+
+EASIEST OPTION (recommended):
+1. Extract the ZIP completely.
+2. Open the extracted grailyard-v4-fixed folder.
+3. Open index.html in Chrome, Edge, or Firefox.
+
+If your browser blocks local JavaScript, run a local server from this folder:
+- Windows: py -m http.server 8000
+- macOS/Linux: python3 -m http.server 8000
+Then visit http://localhost:8000
+
+The folder-based version keeps CSS, JS and image assets together. A self-contained
+Grailyard-Standalone.html is also included; it embeds the street sticker images.
+Google Fonts require an internet connection; system fallbacks are provided.
