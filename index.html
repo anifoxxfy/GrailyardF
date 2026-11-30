@@ -1816,8 +1816,10 @@ const Auth = {
   async loadRole() {
     const u = await this.currentUser();
     if (!u) { this.role = null; return null; }
-    const { data } = await this.client.from('profiles').select('role').eq('id', u.id).maybeSingle();
-    this.role = data ? data.role : 'buyer';
+    // looked up by the Google email through a database function (see the role SQL), so the row's id doesn't have to match
+    const { data, error } = await this.client.rpc('my_role');
+    if (error) throw error;
+    this.role = data || 'buyer';
     return this.role;
   },
   isSeller() { return SELLER_ROLES.includes(this.role); },
