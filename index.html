@@ -1394,7 +1394,7 @@ const CFG = {
   brand: { name: 'GRAILYARD', tagline: 'thrift · street · grails', instagram: 'https://instagram.com/yourplatform', email: 'hello@yourplatform.com' },
   currency: '₹',
   feePercent: 0,            // platform commission. 0 = sellers keep everything.
-  minPhotos: 10, maxPhotos: 20, maxVideoMB: 5, maxWords: 800,
+  minPhotos: 1, maxPhotos: 20, maxVideoMB: 5, maxWords: 800,
   men: ['T-Shirts','Shirts','Jackets','Hoodies','Sweatshirts','Sweaters','Jerseys','Jeans','Shorts','Trousers','Shoes','Sandals & Slippers','Bags','Jewellery','Belts','Caps'],
   women: ['Tshirt','Shirt','Tops','Jersey','Bodysuit','Corset','Tank Top','Blouse','Polo','Vest','Dress','Jacket','Sweatshirt','Hoodie','Coat','Windbreaker','Sweater','Cardigan','Short','Boxer','Skirt','Skorts','Culottes','Leggings','Pajama','Jeans','Cargo','Pant','Track Pant','Jogger','Shoes','Belt','Hat'],
   tags: ['vintage','street culture','y2k','archive','workwear','grunge','skate','designer','one-of-one','bootleg','band tee','sportswear','denim','oversized'],
@@ -2412,11 +2412,11 @@ function paintLF() {
   const sizes = CFG.sizes[t] || [], wc = wordCount(l.desc), cats = catsFor(l.gender);
   const meas = { top: [['chest', 'Chest (in)'], ['length', 'Length (in)']], bottom: [['waist', 'Waist (in)'], ['inseam', 'Inseam (in)'], ['length', 'Length (in)']], shoe: [['length', 'Insole length (cm)']], belt: [['length', 'Length (in)']], cap: [], bag: [['length', 'Height (in)']], jewel: [['length', 'Length (in)']] }[t] || [];
   root.innerHTML = `<div class="pad col" style="gap:22px">
-  <section><h3>1 · Photos &amp; video</h3><div class="row between" style="margin:8px 0"><span class="mono tiny">${l.photos.length} / min ${CFG.minPhotos} photos</span><div class="meter ${l.photos.length >= CFG.minPhotos ? 'ok' : ''}" style="width:240px"><i style="width:${Math.min(100, l.photos.length / CFG.minPhotos * 100)}%"></i></div></div>
+  <section><h3>1 · Photos</h3><div class="row between" style="margin:8px 0"><span class="mono tiny">${l.photos.length} photo${l.photos.length === 1 ? '' : 's'} · add at least ${CFG.minPhotos} to publish</span></div>
     <label class="dropzone" id="dz" style="display:block">Drag &amp; drop photos here, or click to browse<input type="file" accept="image/*" multiple hidden data-change="lf-photos"></label>
     <div class="photogrid" id="pg" style="margin-top:12px">${l.photos.map((p, i) => `<div class="ph-item" draggable="true" data-i="${i}"><img src="${photoSrc(p)}" alt=""><span class="n">${i + 1}</span><button class="btn sm x" type="button" data-act="lf-rm" data-i="${i}" aria-label="Delete">✕</button>${i === l.coverIdx ? '<span class="pill y cv">COVER</span>' : `<button class="btn sm cv" type="button" data-act="lf-cover" data-i="${i}">Cover</button>`}</div>`).join('')}</div>
-    <div class="row wrap" style="margin-top:10px"><button class="btn sm" type="button" data-act="lf-sample">+ Add 10 sample photos (demo)</button><span class="mono tiny muted">Drag to reorder. First photo is the cover unless you pick another.</span></div>
-    <div class="row" style="margin-top:14px"><label class="btn sm cyan">🎬 ${l.video ? 'Replace video' : 'Add video'} (max ${CFG.maxVideoMB} MB)<input type="file" accept="video/*" hidden data-change="lf-video"></label>${l.video ? `<span class="pill">VIDEO ADDED</span><button class="btn sm ghost" type="button" data-act="lf-vrm">Remove</button>` : ''}<span class="err" id="verr"></span></div></section>
+    <div class="row wrap" style="margin-top:10px"><span class="mono tiny muted">Drag to reorder. First photo is the cover unless you pick another.</span></div>
+</section>
   <section class="col"><h3>2 · Details</h3>
     <label class="row" style="cursor:pointer"><input type="checkbox" ${l.grail ? 'checked' : ''} data-change="lf-chk" style="width:22px;height:22px;accent-color:var(--pink)"> <b>Rare Grail</b> <span class="muted tiny">(gets the glow + shows in Rare Grails)</span></label>
     <label class="f">Title<input type="text" data-input="lf" data-k="title" value="${esc(l.title)}" placeholder="e.g. Carhartt Detroit Jacket 90s"></label>
