@@ -1807,6 +1807,7 @@ const Auth = {
     if (!u) return 'signed-out';
     const { data, error } = await this.client.from('profiles').select('role, seller_status').eq('id', u.id).maybeSingle();
     if (error || !data) return 'none';
+    if (data.seller_status === 'approved') return 'approved'; // approval first, so an admin who is also a seller gets the studio
     if (data.role === 'admin') return 'admin';
     return data.seller_status || 'none';
   },
