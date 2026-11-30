@@ -1786,6 +1786,7 @@ const API = (() => {
 const SUPABASE_URL = 'https://jbxtevnwuhovcsoulhvu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Czt-Grjiuv_86iQxCnA-HA_e-DVfVmF';
 const SIGNED_IN_KEY = 'grailyard.signedInEmail';
+const SHOW_DEMO_BAR = false; // the DEMO switcher is for development only; keep false for the live site
 
 const Auth = {
   client: (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null,
@@ -1798,6 +1799,20 @@ const Auth = {
     if (!this.client) return null;
     const { data } = await this.client.auth.getUser();
     return data && data.user ? data.user : null;
+  },
+  // who is allowed into the seller side: 'signed-out' | 'none' | 'pending' | 'rejected' | 'approved' | 'admin'
+  async sellerState() {
+    if (!this.client) return 'signed-out';
+    const u = await this.currentUser();
+    if (!u) return 'signed-out';
+    const { data, error } = await this.client.from('profiles').select('role, seller_status').eq('id', u.id).maybeSingle();
+    if (error || !data) return 'none';
+    if (data.role === 'admin') return 'admin';
+    return data.seller_status || 'none';
+  },
+  async applyToSell() {
+    const { error } = await this.client.rpc('apply_to_sell');
+    if (error) throw error;
   },
   async signOut() {
     try { localStorage.removeItem(SIGNED_IN_KEY); } catch (e) {}
@@ -1818,6 +1833,20 @@ const Auth = {
     location.reload();
   } catch (e) { /* not signed in, or sign-in not connected: keep the page working */ }
 })();
+
+// seller side gate: shown instead of the studio until the person is an approved seller
+function mountSellerGate(state) {
+  document.body.className = '';
+  const msg = {
+    'signed-out': ['Sign in to continue', 'The seller side is for approved sellers. Sign in with Google first.', '<button class="btn block ink" type="button" data-act="google-in">Continue with Google</button>'],
+    'none': ['Become a seller', 'Apply once. We review every seller before you can list items.', '<button class="btn block ink" type="button" data-act="apply-sell">Apply to sell</button>'],
+    'rejected': ['Application not approved', 'Your application was not approved. Contact the team if you think this is a mistake.', ''],
+    'pending': ['Application under review', 'Thanks for applying. Once approved, this page opens your Seller Studio.', ''],
+    'admin': ['Admin account', 'You are signed in as an admin. The admin approvals page comes in the next step.', '']
+  }[state] || ['Seller side', 'Sign in to continue.', ''];
+  $('#app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px"><div class="win" style="width:min(460px,96vw)"><div class="pad col"><h1 style="font-size:40px">${msg[0]}</h1><p class="muted">${msg[1]}</p>${msg[2]}<a href="#/" class="btn ghost">← Back to shop</a></div></div></div>`;
+}
+ACT['apply-sell'] = async () => { try { await Auth.applyToSell(); toast('Application sent. We will review it.'); route(); } catch (e) { toast(e.message || 'Could not send application', 'err'); } };
 
 /* ============================================================
    customer.js — everything a shopper sees
@@ -2181,7 +2210,9 @@ const PAGES = [['dashboard', '🏠', 'Dashboard'], ['listings', '👕', 'Listing
 
 async function mountStudio(page) {
   document.body.className = 'studio-body';
-  if (!S.seller) return mountSellerLogin();
+  const state = await Auth.sellerState();
+  if (state !== 'approved') return mountSellerGate(state);
+  if (!S.seller) { const d = await API.demoUsers(); await API.signInSeller(d.sellers[0].id); await refreshSession(); } // listings still demo data until the seller tables are connected
   const orders = await API.sellerOrders(S.seller.id), pend = orders.filter(o => o.status === 'pending').length;
   $('#app').innerHTML = `<div class="studio"><nav class="side"><div class="brand">${esc(CFG.brand.name)}<span class="mono tiny" style="display:block;color:#999;font-size:10px">SELLER STUDIO</span></div>
     ${PAGES.map(([k, ic, n]) => `<a href="#/seller/${k}" class="${page === k ? 'on' : ''}">${ic} <span class="lbl">${n}</span>${k === 'orders' && pend ? `<span class="badge">${pend}</span>` : ''}</a>`).join('')}
@@ -2399,6 +2430,7 @@ async function route() {
   renderDev();
 }
 function renderDev() {
+  if (typeof SHOW_DEMO_BAR !== 'undefined' && !SHOW_DEMO_BAR) { const old = $('#devbar'); if (old) old.remove(); return; }
   let d = $('#devbar'); if (!d) { d = document.createElement('div'); d.id = 'devbar'; document.body.appendChild(d); }
   const inStudio = (location.hash || '').startsWith('#/seller');
   if (innerWidth < 700 && !d.dataset.init) { d.dataset.init = 1; d.classList.add('min'); }
