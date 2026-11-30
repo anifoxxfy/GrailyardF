@@ -1789,6 +1789,7 @@ const SIGNED_IN_KEY = 'grailyard.signedInEmail';
 const SHOW_DEMO_BAR = false; // the DEMO switcher is for development only; keep false for the live site
 
 const Auth = {
+  info: null,
   client: (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null,
   async googleSignIn() {
     if (!this.client) throw new Error('Sign-in is not connected yet.');
@@ -1806,6 +1807,7 @@ const Auth = {
     const u = await this.currentUser();
     if (!u) return 'signed-out';
     const { data, error } = await this.client.from('profiles').select('role, seller_status').eq('id', u.id).maybeSingle();
+    Auth.info = { email: u.email, role: data ? data.role : '(no profile row)', status: data ? data.seller_status : '(none)', error: error ? error.message : '' };
     if (error || !data) return 'none';
     if (data.seller_status === 'approved') return 'approved'; // approval first, so an admin who is also a seller gets the studio
     if (data.role === 'admin') return 'admin';
@@ -1845,7 +1847,9 @@ function mountSellerGate(state) {
     'pending': ['Application under review', 'Thanks for applying. Once approved, this page opens your Seller Studio.', ''],
     'admin': ['Admin account', 'You are signed in as an admin. The admin approvals page comes in the next step.', '']
   }[state] || ['Seller side', 'Sign in to continue.', ''];
-  $('#app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px"><div class="win" style="width:min(460px,96vw)"><div class="pad col"><h1 style="font-size:40px">${msg[0]}</h1><p class="muted">${msg[1]}</p>${msg[2]}<a href="#/" class="btn ghost">← Back to shop</a></div></div></div>`;
+  const i = Auth.info || {};
+  const dbg = i.email ? `<p class="mono tiny muted">Signed in as ${i.email} · role: ${i.role} · seller status: ${i.status}${i.error ? ' · error: ' + i.error : ''}</p>` : '';
+  $('#app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px"><div class="win" style="width:min(460px,96vw)"><div class="pad col"><h1 style="font-size:40px">${msg[0]}</h1><p class="muted">${msg[1]}</p>${msg[2]}${dbg}<a href="#/" class="btn ghost">← Back to shop</a></div></div></div>`;
 }
 ACT['apply-sell'] = async () => { try { await Auth.applyToSell(); toast('Application sent. We will review it.'); route(); } catch (e) { toast(e.message || 'Could not send application', 'err'); } };
 
