@@ -1837,18 +1837,25 @@ Auth.ready = (async () => {
       return;
     }
     await Auth.loadRole();
-  } catch (e) { /* not signed in, or sign-in not connected: the site keeps working as a guest */ }
+  } catch (e) { console.warn('Grailyard sign-in check:', e && e.message ? e.message : e); /* the site keeps working as a guest */ }
 })();
 
 // seller and admin accounts get a Seller Studio link in the top bar; everyone else sees nothing new
 function ensureSellerLink() {
   if (!Auth.isSeller()) return;
   document.querySelectorAll('.topbar-in').forEach(t => {
-    if (!t.querySelector('.seller-link')) t.insertAdjacentHTML('beforeend', '<a class="seller-link" href="#/seller">Seller Studio</a>');
+    if (t.querySelector('.seller-link')) return;
+    const a = document.createElement('a');
+    a.className = 'seller-link';
+    a.href = '#/seller';
+    a.textContent = 'Seller Studio';
+    const acct = t.querySelector('.acct-btn');
+    t.insertBefore(a, acct || null); // sits before the account and bag buttons, so it shows on phones too
   });
 }
 new MutationObserver(ensureSellerLink).observe(document.body, { childList: true, subtree: true });
-Auth.ready.then(ensureSellerLink);
+window.addEventListener('hashchange', ensureSellerLink);
+Auth.ready.then(() => { ensureSellerLink(); console.info('Grailyard role:', Auth.role); });
 
 /* ============================================================
    customer.js — everything a shopper sees
