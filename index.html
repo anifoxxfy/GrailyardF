@@ -1372,9 +1372,17 @@ label.f, .mono, .tiny.upper, th { font-family: var(--f-mono); }
 .seller-link { display: inline-block; padding: 9px 12px; border: 2px solid var(--ink); background: var(--ink); color: var(--yellow); font: 700 12px/1 var(--f-mono); text-transform: uppercase; text-decoration: none; box-shadow: 3px 3px 0 var(--ink); white-space: nowrap; }
 
 /* account box (bottom-left): only visible when signed in */
-#acct-box { position: fixed; left: 12px; bottom: 12px; z-index: 1200; background: var(--paper, #fff); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 24px); }
-#acct-box .acct-line { font: 600 11px/1.3 var(--f-mono); color: var(--ink); word-break: break-all; }
-#acct-box .seller-link { box-shadow: none; align-self: flex-start; }
+/* drawer back button (always visible) */
+.win-back { flex: none; font: 700 12px/1 var(--f-mono); text-transform: uppercase; padding: 8px 10px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; position: relative; z-index: 1; }
+.win-back:active { transform: translate(2px, 2px); box-shadow: none; }
+/* Seller Studio entry inside the Account drawer */
+.seller-link.studio-row { display: block; margin: 12px 16px 0; text-align: center; box-shadow: 3px 3px 0 var(--ink); padding: 12px; }
+@media (max-width: 700px) {
+  .topbar .seller-link { display: none !important; }
+  .topbar-in { align-items: center; justify-content: space-between; }
+  .topbar .logo, .topbar .iconbtn { width: 56px; height: 56px; min-width: 56px; padding: 0; display: grid; place-items: center; }
+  .topbar .logo svg { width: 56px; height: 56px; }
+}
 </style></head><body><div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.93.3/dist/umd/supabase.min.js"></script>
 <script></script>
@@ -1479,17 +1487,23 @@ function toast(msg, kind = 'ok') {
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; box.appendChild(t);
   requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2800);
 }
-function winBar(title, closeAct = 'close-layer') { return `<div class="win-bar"><span class="dots"><i class="d r" data-act="${closeAct}"></i><i class="d y"></i><i class="d g"></i></span><span class="win-title">${esc(title)}</span></div>`; }
+function winBar(title, closeAct = 'close-layer') { return `<div class="win-bar"><button class="win-back" type="button" data-act="${closeAct}">← Back</button><span class="dots"><i class="d r" data-act="${closeAct}"></i><i class="d y"></i><i class="d g"></i></span><span class="win-title">${esc(title)}</span></div>`; }
 function openModal(title, html, opts = {}) {
   const w = document.createElement('div'); w.className = 'layer modal-layer'; w.innerHTML = `<div class="scrim" data-act="close-layer"></div><div class="win modal ${opts.cls || ''}" role="dialog" aria-label="${esc(title)}">${winBar(title)}<div class="win-body">${html}</div></div>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); return w;
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); try { history.pushState({ grailLayer: true }, ''); } catch (e) {} return w;
 }
 function openDrawer(title, html, side = 'left', cls = '') {
   $$('.drawer-layer').forEach(x => x.remove());
   const w = document.createElement('div'); w.className = 'layer drawer-layer'; w.innerHTML = `<div class="scrim" data-act="close-layer"></div><aside class="win drawer ${side} ${cls}">${winBar(title)}<div class="win-body">${html}</div></aside>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); return w;
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); try { history.pushState({ grailLayer: true }, ''); } catch (e) {} return w;
 }
-function closeLayer(el) { const l = el ? el.closest('.layer') : $('.layer:last-of-type'); if (!l) return; l.classList.remove('in'); setTimeout(() => l.remove(), 260); }
+function closeLayer(el) {
+  const l = el ? el.closest('.layer') : $('.layer:last-of-type'); if (!l) return;
+  l.classList.remove('in'); setTimeout(() => l.remove(), 260);
+  if (el && history.state && history.state.grailLayer) history.back(); // keep browser history in step with the open layer
+}
+// phone/browser back closes the open drawer or popup instead of leaving the site
+window.addEventListener('popstate', () => { const ls = $$('.layer'); if (ls.length) { const l = ls[ls.length - 1]; l.classList.remove('in'); setTimeout(() => l.remove(), 260); } });
 ACT['close-layer'] = el => closeLayer(el);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const ls = $$('.layer'); if (ls.length) closeLayer(ls[ls.length - 1]); } });
 function confirmBox(msg, okLabel = 'Confirm') { return new Promise(res => { const m = openModal('Confirm', `<p class="pad">${esc(msg)}</p><div class="row end pad"><button class="btn ghost" data-c="0">Cancel</button><button class="btn ink" data-c="1">${esc(okLabel)}</button></div>`, { cls: 'sm' }); m.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { closeLayer(m); res(b.dataset.c === '1'); } }); }); }
@@ -1851,6 +1865,13 @@ Auth.ready = (async () => {
 // seller and admin accounts get a Seller Studio link in the top bar; everyone else sees nothing new
 function ensureSellerLink() {
   if (!Auth.isSeller()) return;
+  document.querySelectorAll('.drawer-layer .accthead').forEach(h => {
+    const body = h.parentElement;
+    if (body.querySelector('.studio-row')) return;
+    const a = document.createElement('a');
+    a.className = 'seller-link studio-row'; a.href = '#/seller'; a.textContent = 'Open Seller Studio →';
+    h.insertAdjacentElement('afterend', a);
+  });
   document.querySelectorAll('.topbar-in').forEach(t => {
     if (t.querySelector('.seller-link')) return;
     const a = document.createElement('a');
@@ -1864,16 +1885,10 @@ function ensureSellerLink() {
 new MutationObserver(ensureSellerLink).observe(document.body, { childList: true, subtree: true });
 window.addEventListener('hashchange', ensureSellerLink);
 // Account box: shows only to signed-in accounts. Sellers and admins get a Seller Studio button here.
-function renderAccountBox() {
-  let box = document.getElementById('acct-box');
-  if (!Auth.user) { if (box) box.remove(); return; }
-  if (!box) { box = document.createElement('div'); box.id = 'acct-box'; document.body.appendChild(box); }
-  const role = Auth.role || 'unknown';
-  box.innerHTML = '<div class="acct-line">' + Auth.user.email + ' · ' + role + '</div>' +
-    (Auth.isSeller() ? '<a class="seller-link" href="#/seller">Seller Studio</a>' : '');
-}
+function renderAccountBox() { const box = document.getElementById('acct-box'); if (box) box.remove(); } // floating box retired; Seller Studio lives in the Account drawer
 Auth.ready.then(() => { ensureSellerLink(); renderAccountBox(); });
 window.addEventListener('hashchange', renderAccountBox);
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.studio-row')) document.querySelectorAll('.layer').forEach(l => l.remove()); });
 
 
 /* ============================================================
