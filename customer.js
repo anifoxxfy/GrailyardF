@@ -37,15 +37,15 @@ function mountShell() {
       <label class="q"><span aria-hidden="true">🔍</span><input id="hq" type="search" placeholder="Search jackets, band tees, grails..." data-input="hq" autocomplete="off"></label>
       <select id="hg" data-change="hdr" aria-label="Gender"></select><select id="hc" data-change="hdr" aria-label="Category"></select><select id="hs" data-change="hdr" aria-label="Size"></select>
     </form></div>
-    <button class="iconbtn acct-btn" data-act="open-account" aria-label="Account">👤</button>
-    <button class="iconbtn" data-act="open-bag" aria-label="Bag">👜<span class="count" id="bagcount">0</span></button>
+    <button class="iconbtn acct-btn" data-act="open-account" aria-label="Account">${ICON_USER}</button>
+    <button class="iconbtn" data-act="open-bag" aria-label="Bag">${ICON_BAG}<span class="count" id="bagcount">0</span></button>
   </div></header>
   <main id="page" class="page"></main>
   <footer class="footer"><div class="footer-in">
     <div><div style="font-family:var(--f-display);font-size:30px;color:var(--yellow)">${esc(CFG.brand.name)}</div><div class="mono tiny" style="opacity:.7">Sellers keep 100%. No commission. ${esc(CFG.brand.tagline)}</div></div>
     <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Socials</b><a href="${esc(CFG.brand.instagram)}" target="_blank" rel="noopener">Instagram ↗</a></div>
     <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Contact &amp; Help</b><a href="mailto:${esc(CFG.brand.email)}">${esc(CFG.brand.email)}</a><a href="#" data-act="open-account" data-tab="help">Help &amp; FAQ</a></div>
-    <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Sellers</b><a href="#/seller">Seller Studio →</a><a href="#/info/terms">Terms &amp; Policies</a></div>
+    <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Sellers</b><a href="#/info/terms">Terms &amp; Policies</a></div>
   </div></footer>`;
   bindLogo(); fillHeaderSelects(); updateBadges();
 }
@@ -327,7 +327,7 @@ ACT['open-account'] = (el) => { closeLayer(el); openAccount(el.dataset.tab); };
 async function openAccount(tab) { if (tab) acctTab = tab; await refreshSession(); const d = openDrawer('Account', '', 'left'); await paintAccount(d); }
 async function paintAccount(d) {
   d = d || $('.drawer-layer'); const body = $('.win-body', d); const c = S.customer;
-  if (!c) { const u = await API.demoUsers(); body.innerHTML = `<div class="accthead"><span class="av ph" style="width:56px;height:56px;font-size:24px">?</span><div><h3>Welcome</h3><div class="mono tiny">Sign in to track orders, save items and bid.</div></div></div><form class="pad col" id="siform"><label class="f">Name<input type="text" name="name" placeholder="Your name"></label><label class="f">Email<input type="email" name="email" placeholder="you@email.com"></label><div class="err" id="sierr"></div><button class="btn block ink" type="submit">Sign in / Sign up</button><div class="mono tiny upper muted" style="margin-top:10px">Demo accounts</div>${u.customers.map(x => `<button type="button" class="btn sm" data-act="demo-in" data-id="${x.id}">${esc(x.name)}</button>`).join('')}<div class="mono tiny muted">Production: replace with OTP / Google sign-in in api.js.</div></form>`; $('#siform', body).addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(e.target); try { await API.signInCustomer(f.get('email'), f.get('name')); await refreshSession(); paintAccount(); route(); } catch (er) { $('#sierr', body).textContent = er.message; } }); return; }
+  if (!c) { body.innerHTML = `<div class="accthead"><span class="av ph" style="width:56px;height:56px;font-size:24px">?</span><div><h3>Welcome</h3><div class="mono tiny">Sign in to track orders, save items and bid.</div></div></div><div class="pad col"><button class="btn block ink" type="button" data-act="google-in">Continue with Google</button><div class="err" id="sierr"></div><div class="mono tiny muted">Sign in with your Google account. We never see or store your Google password.</div></div>`; return; }
   const tabs = [['orders', 'Orders'], ['profile', 'Profile'], ['addresses', 'Addresses'], ['wish', 'Saved'], ['help', 'Help']];
   let inner = '';
   if (acctTab === 'orders') {
@@ -348,6 +348,7 @@ async function paintAccount(d) {
 }
 ACT['acct-tab'] = el => { acctTab = el.dataset.tab; paintAccount(); };
 ACT['demo-in'] = async el => { await API.signInCustomer(el.dataset.id); await refreshSession(); paintAccount(); route(); };
-ACT['sign-out'] = async () => { await API.signOutCustomer(); await refreshSession(); paintAccount(); route(); };
+ACT['google-in'] = async () => { try { await Auth.googleSignIn(); } catch (e) { toast(e.message, 'err'); } };
+ACT['sign-out'] = async () => { await API.signOutCustomer(); await Auth.signOut(); await refreshSession(); paintAccount(); route(); };
 ACT['addr-del'] = async el => { await API.updateCustomer({ addresses: S.customer.addresses.filter(a => a.id !== el.dataset.id) }); await refreshSession(); paintAccount(); };
 CHG['cust-pfp'] = async el => { const img = await Uploads.image(el.files[0]); await API.updateCustomer({ pfp: img }); await refreshSession(); paintAccount(); };

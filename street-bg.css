@@ -121,3 +121,120 @@
   .topbar-in { padding-top: 0; }
   .top-tree { background: url(../assets/bg/sakura-header.png) center top / 100% auto no-repeat; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); left: 0; right: 0; top: 0; width: auto; height: 120px; transform: none; animation: none; will-change: auto; }
 }
+
+/* Seller Studio link: only shown to seller and admin accounts */
+.seller-link { display: inline-block; padding: 9px 12px; border: 2px solid var(--ink); background: var(--ink); color: var(--yellow); font: 700 12px/1 var(--f-mono); text-transform: uppercase; text-decoration: none; box-shadow: 3px 3px 0 var(--ink); white-space: nowrap; }
+
+/* account box (bottom-left): only visible when signed in */
+/* drawer back button (always visible) */
+.win-back { flex: none; font: 700 12px/1 var(--f-mono); text-transform: uppercase; padding: 8px 10px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; position: relative; z-index: 1; }
+.win-back:active { transform: translate(2px, 2px); box-shadow: none; }
+/* Seller Studio entry inside the Account drawer */
+.seller-link.studio-row { display: block; margin: 12px 16px 0; text-align: center; box-shadow: 3px 3px 0 var(--ink); padding: 12px; }
+@media (max-width: 700px) {
+  .topbar .seller-link { display: none !important; }
+  .topbar-in { align-items: center; justify-content: space-between; }
+  .topbar .logo, .topbar .iconbtn { width: 56px; height: 56px; min-width: 56px; padding: 0; display: grid; place-items: center; }
+  .topbar .logo svg { width: 56px; height: 56px; }
+}
+
+/* ---------- phone fixes (v20 final pass) ---------- */
+/* info cards: one readable style for all three */
+.infocard, .infocard:nth-child(n) { background: #FFFFFF !important; color: var(--ink) !important; }
+.infocard h3 { color: var(--ink) !important; }
+.infocard p { color: #3A3D42 !important; opacity: 1 !important; }
+.infocard::before { display: none !important; }
+
+@media (max-width: 700px) {
+  /* tables become stacked cards: thumbnail, title and status each get their own line */
+  .card .t thead { display: none; }
+  .card .t, .card .t tbody { display: block; width: 100%; }
+  .card .t tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px; border-bottom: 2px dashed #d8d8d8; }
+  .card .t tr:last-child { border-bottom: 0; }
+  .card .t td { display: block; padding: 0; border: 0; min-width: 0; }
+  .card .t td:first-child:has(img) { flex: 0 0 64px; }
+  .card .t td:first-child img { width: 64px !important; height: 80px !important; }
+  .card .t td:nth-child(2) { flex: 1 1 160px; }
+  .card .t td:last-child { width: 100%; }
+  /* profile: store and payout sections stack, edges line up */
+  .grid2 { grid-template-columns: 1fr !important; gap: 18px !important; }
+  .grid2 > .card { width: 100%; min-width: 0; }
+  .card .row { flex-wrap: wrap; }
+  .card input, .card textarea { max-width: 100%; }
+}
+
+/* ================= New design pass (Thrift zip) =================
+   Background swapped in assets/bg/design.jpg. Text styles and block colours stay as before.
+   The sakura header is retired; the top bar sits directly on the collage. */
+.top-art, .top-tree, .top-petals { display: none !important; }
+.topbar { background: transparent !important; border-bottom: 0 !important; box-shadow: none !important; backdrop-filter: none !important; padding-top: 0 !important; }
+.topbar-in { padding: 14px 16px 6px !important; gap: 10px !important; align-items: center; }
+.topbar .logo { width: 64px; height: 64px; }
+.topbar .iconbtn { width: 60px; height: 60px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+.topbar .searchwrap { flex: 1; min-width: 0; }
+
+/* rounder blocks, as in the new layout (colours unchanged) */
+.infocard, .gblock, .pcard, .poster { border-radius: 26px !important; }
+.infocard { min-height: 96px; }
+
+/* phone-width column on wide screens: the app sits centred like a phone screen */
+@media (min-width: 701px) {
+  #app { max-width: 430px; margin: 0 auto; min-height: 100vh; }
+  .topbar-in { max-width: 430px; margin: 0 auto; }
+  .page { max-width: 430px; margin: 0 auto; }
+  .footer-in { max-width: 430px; margin: 0 auto; }
+}
+
+/* phones: the account opens by holding the logo, so the separate account button is hidden */
+@media (max-width: 700px) {
+  .topbar .acct-btn { display: none !important; }
+  .topbar .logo { width: 66px; height: 66px; }
+  .topbar .iconbtn { width: 56px; height: 56px; }
+}
+@media (min-width: 701px) { .topbar .brandname { display: none !important; } }
+
+/* ===== fixes round 2 ===== */
+/* info boxes: platform colours (lime, pink, dark brown) */
+.infocard:nth-child(1) { background: var(--yellow) !important; color: var(--ink) !important; }
+.infocard:nth-child(2) { background: var(--pink) !important; color: var(--ink) !important; }
+.infocard:nth-child(3) { background: var(--cyan) !important; color: var(--paper) !important; }
+.infocard h3, .infocard p { color: inherit !important; opacity: 1 !important; }
+
+/* top bar on desktop: account and bag circles in platform colours */
+.topbar .acct-btn { background: var(--pink) !important; color: var(--ink) !important; }
+.topbar .iconbtn[data-act="open-bag"] { background: var(--cyan) !important; color: var(--paper) !important; }
+
+@media (max-width: 700px) {
+  /* one tidy row on phones: logo | search | account | bag */
+  .topbar-in { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; padding: 10px 12px !important; }
+  .topbar .logo { order: 0; width: 56px !important; height: 56px !important; min-width: 56px; flex: none; }
+  .topbar .searchwrap { order: 1; flex: 1 1 auto; min-width: 0; display: block; }
+  .topbar .searchbar { width: 100%; }
+  .topbar .searchbar .q input { font-size: 14px; }
+  .topbar .acct-btn { display: grid !important; order: 2; width: 50px !important; height: 50px !important; min-width: 50px; flex: none; padding: 0; place-items: center; }
+  .topbar .iconbtn[data-act="open-bag"] { order: 3; width: 50px !important; height: 50px !important; min-width: 50px; flex: none; padding: 0; place-items: center; }
+  /* the category strip scrolls with the page instead of pinning under the bar */
+  .catbar { position: static !important; }
+}
+@media (max-width: 700px) { .topbar .searchbar select { font-size: 10px !important; padding: 0 4px !important; min-width: 0 !important; } }
+
+/* ===== round 3: scroll, background, lag, icons ===== */
+/* keep the top bar pinned: the page scrolls on the window, not inside the body */
+html { overflow-x: hidden; }
+html, body, body.customer { overflow: visible !important; height: auto !important; }
+
+/* wide screens: the phone collage repeats three times across, full height */
+@media (min-width: 701px) {
+  .sb-img { background-size: auto 100%; background-repeat: repeat-x; background-position: center top; }
+}
+
+/* phones: keep the collage still and drop the heavy effects, so scrolling stays smooth */
+@media (max-width: 700px) {
+  .sb-roll, .sb-track, .sb-petal, .sb-print, .sb-ghost-r, .sb-ghost-c, .sb-scan, #sb-noise, .top-petals { display: none !important; }
+  .sb-base { animation: none !important; }
+  .sb-img { will-change: auto; }
+  .topbar, .topbar-in { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* line icons in the top bar */
+.topbar .iconbtn svg { display: block; }

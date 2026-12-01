@@ -20,6 +20,7 @@ async function route() {
   renderDev();
 }
 function renderDev() {
+  if (typeof SHOW_DEMO_BAR !== 'undefined' && !SHOW_DEMO_BAR) { const old = $('#devbar'); if (old) old.remove(); return; }
   let d = $('#devbar'); if (!d) { d = document.createElement('div'); d.id = 'devbar'; document.body.appendChild(d); }
   const inStudio = (location.hash || '').startsWith('#/seller');
   if (innerWidth < 700 && !d.dataset.init) { d.dataset.init = 1; d.classList.add('min'); }

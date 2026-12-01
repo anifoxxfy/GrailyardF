@@ -5,7 +5,9 @@ const PAGES = [['dashboard', '🏠', 'Dashboard'], ['listings', '👕', 'Listing
 
 async function mountStudio(page) {
   document.body.className = 'studio-body';
-  if (!S.seller) return mountSellerLogin();
+  await Auth.ready;
+  if (!Auth.isSeller()) { go('#/'); return; } // hidden from everyone without a seller or admin role
+  if (!S.seller) { const d = await API.demoUsers(); await API.signInSeller(d.sellers[0].id); await refreshSession(); } // listings still demo data until the seller tables are connected
   const orders = await API.sellerOrders(S.seller.id), pend = orders.filter(o => o.status === 'pending').length;
   $('#app').innerHTML = `<div class="studio"><nav class="side"><div class="brand">${esc(CFG.brand.name)}<span class="mono tiny" style="display:block;color:#999;font-size:10px">SELLER STUDIO</span></div>
     ${PAGES.map(([k, ic, n]) => `<a href="#/seller/${k}" class="${page === k ? 'on' : ''}">${ic} <span class="lbl">${n}</span>${k === 'orders' && pend ? `<span class="badge">${pend}</span>` : ''}</a>`).join('')}
@@ -67,11 +69,11 @@ function paintLF() {
   const sizes = CFG.sizes[t] || [], wc = wordCount(l.desc), cats = catsFor(l.gender);
   const meas = { top: [['chest', 'Chest (in)'], ['length', 'Length (in)']], bottom: [['waist', 'Waist (in)'], ['inseam', 'Inseam (in)'], ['length', 'Length (in)']], shoe: [['length', 'Insole length (cm)']], belt: [['length', 'Length (in)']], cap: [], bag: [['length', 'Height (in)']], jewel: [['length', 'Length (in)']] }[t] || [];
   root.innerHTML = `<div class="pad col" style="gap:22px">
-  <section><h3>1 · Photos &amp; video</h3><div class="row between" style="margin:8px 0"><span class="mono tiny">${l.photos.length} / min ${CFG.minPhotos} photos</span><div class="meter ${l.photos.length >= CFG.minPhotos ? 'ok' : ''}" style="width:240px"><i style="width:${Math.min(100, l.photos.length / CFG.minPhotos * 100)}%"></i></div></div>
+  <section><h3>1 · Photos</h3><div class="row between" style="margin:8px 0"><span class="mono tiny">${l.photos.length} photo${l.photos.length === 1 ? '' : 's'} · add at least ${CFG.minPhotos} to publish</span></div>
     <label class="dropzone" id="dz" style="display:block">Drag &amp; drop photos here, or click to browse<input type="file" accept="image/*" multiple hidden data-change="lf-photos"></label>
     <div class="photogrid" id="pg" style="margin-top:12px">${l.photos.map((p, i) => `<div class="ph-item" draggable="true" data-i="${i}"><img src="${photoSrc(p)}" alt=""><span class="n">${i + 1}</span><button class="btn sm x" type="button" data-act="lf-rm" data-i="${i}" aria-label="Delete">✕</button>${i === l.coverIdx ? '<span class="pill y cv">COVER</span>' : `<button class="btn sm cv" type="button" data-act="lf-cover" data-i="${i}">Cover</button>`}</div>`).join('')}</div>
-    <div class="row wrap" style="margin-top:10px"><button class="btn sm" type="button" data-act="lf-sample">+ Add 10 sample photos (demo)</button><span class="mono tiny muted">Drag to reorder. First photo is the cover unless you pick another.</span></div>
-    <div class="row" style="margin-top:14px"><label class="btn sm cyan">🎬 ${l.video ? 'Replace video' : 'Add video'} (max ${CFG.maxVideoMB} MB)<input type="file" accept="video/*" hidden data-change="lf-video"></label>${l.video ? `<span class="pill">VIDEO ADDED</span><button class="btn sm ghost" type="button" data-act="lf-vrm">Remove</button>` : ''}<span class="err" id="verr"></span></div></section>
+    <div class="row wrap" style="margin-top:10px"><span class="mono tiny muted">Drag to reorder. First photo is the cover unless you pick another.</span></div>
+</section>
   <section class="col"><h3>2 · Details</h3>
     <label class="row" style="cursor:pointer"><input type="checkbox" ${l.grail ? 'checked' : ''} data-change="lf-chk" style="width:22px;height:22px;accent-color:var(--pink)"> <b>Rare Grail</b> <span class="muted tiny">(gets the glow + shows in Rare Grails)</span></label>
     <label class="f">Title<input type="text" data-input="lf" data-k="title" value="${esc(l.title)}" placeholder="e.g. Carhartt Detroit Jacket 90s"></label>
@@ -155,7 +157,7 @@ ACT['o-deliver'] = async el => { await API.markDelivered(el.dataset.id); toast('
 /* ---------- PAYOUTS ---------- */
 async function sPayouts(pane) {
   const p = await API.payouts(S.seller.id), s = await API.getSeller(S.seller.id), hasBank = s.bank.account && s.bank.ifsc;
-  pane.innerHTML = `${head('Payouts', `<button class="btn sm" data-act="settle">Demo: settle delivered orders</button>`)}
+  pane.innerHTML = `${head('Payouts')}
   <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>${money(p.pending)}</b><span>Pending payout</span></div><div class="stat"><b>${money(p.total)}</b><span>Total paid (all time)</span></div></div>
   ${hasBank ? '' : `<div class="card pad row between" style="background:#EED9D9;margin-bottom:18px"><span>⚠ Add your bank details so payouts can reach you.</span><a class="btn sm" href="#/seller/profile">Add details</a></div>`}
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody>${p.history.map(h => `<tr><td class="mono">${h.id}</td><td>${fmtDate(h.date)}</td><td><b>${money(h.amount)}</b></td><td><span class="status ${h.status === 'Paid' ? 'delivered' : 'pending'}">${h.status}</span></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty">No payouts yet</div></td></tr>'}</tbody></table></div>

@@ -6,7 +6,7 @@ const CFG = {
   brand: { name: 'GRAILYARD', tagline: 'thrift · street · grails', instagram: 'https://instagram.com/yourplatform', email: 'hello@yourplatform.com' },
   currency: '₹',
   feePercent: 0,            // platform commission. 0 = sellers keep everything.
-  minPhotos: 10, maxPhotos: 20, maxVideoMB: 5, maxWords: 800,
+  minPhotos: 1, maxPhotos: 20, maxVideoMB: 5, maxWords: 800,
   men: ['T-Shirts','Shirts','Jackets','Hoodies','Sweatshirts','Sweaters','Jerseys','Jeans','Shorts','Trousers','Shoes','Sandals & Slippers','Bags','Jewellery','Belts','Caps'],
   women: ['Tshirt','Shirt','Tops','Jersey','Bodysuit','Corset','Tank Top','Blouse','Polo','Vest','Dress','Jacket','Sweatshirt','Hoodie','Coat','Windbreaker','Sweater','Cardigan','Short','Boxer','Skirt','Skorts','Culottes','Leggings','Pajama','Jeans','Cargo','Pant','Track Pant','Jogger','Shoes','Belt','Hat'],
   tags: ['vintage','street culture','y2k','archive','workwear','grunge','skate','designer','one-of-one','bootleg','band tee','sportswear','denim','oversized'],
@@ -99,17 +99,23 @@ function toast(msg, kind = 'ok') {
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; box.appendChild(t);
   requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2800);
 }
-function winBar(title, closeAct = 'close-layer') { return `<div class="win-bar"><span class="dots"><i class="d r" data-act="${closeAct}"></i><i class="d y"></i><i class="d g"></i></span><span class="win-title">${esc(title)}</span></div>`; }
+function winBar(title, closeAct = 'close-layer') { return `<div class="win-bar"><button class="win-back" type="button" data-act="${closeAct}">← Back</button><span class="dots"><i class="d r" data-act="${closeAct}"></i><i class="d y"></i><i class="d g"></i></span><span class="win-title">${esc(title)}</span></div>`; }
 function openModal(title, html, opts = {}) {
   const w = document.createElement('div'); w.className = 'layer modal-layer'; w.innerHTML = `<div class="scrim" data-act="close-layer"></div><div class="win modal ${opts.cls || ''}" role="dialog" aria-label="${esc(title)}">${winBar(title)}<div class="win-body">${html}</div></div>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); return w;
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); try { history.pushState({ grailLayer: true }, ''); } catch (e) {} return w;
 }
 function openDrawer(title, html, side = 'left', cls = '') {
   $$('.drawer-layer').forEach(x => x.remove());
   const w = document.createElement('div'); w.className = 'layer drawer-layer'; w.innerHTML = `<div class="scrim" data-act="close-layer"></div><aside class="win drawer ${side} ${cls}">${winBar(title)}<div class="win-body">${html}</div></aside>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); return w;
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('in')); try { history.pushState({ grailLayer: true }, ''); } catch (e) {} return w;
 }
-function closeLayer(el) { const l = el ? el.closest('.layer') : $('.layer:last-of-type'); if (!l) return; l.classList.remove('in'); setTimeout(() => l.remove(), 260); }
+function closeLayer(el) {
+  const l = el ? el.closest('.layer') : $('.layer:last-of-type'); if (!l) return;
+  l.classList.remove('in'); setTimeout(() => l.remove(), 260);
+  if (el && history.state && history.state.grailLayer) history.back(); // keep browser history in step with the open layer
+}
+// phone/browser back closes the open drawer or popup instead of leaving the site
+window.addEventListener('popstate', () => { const ls = $$('.layer'); if (ls.length) { const l = ls[ls.length - 1]; l.classList.remove('in'); setTimeout(() => l.remove(), 260); } });
 ACT['close-layer'] = el => closeLayer(el);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const ls = $$('.layer'); if (ls.length) closeLayer(ls[ls.length - 1]); } });
 function confirmBox(msg, okLabel = 'Confirm') { return new Promise(res => { const m = openModal('Confirm', `<p class="pad">${esc(msg)}</p><div class="row end pad"><button class="btn ghost" data-c="0">Cancel</button><button class="btn ink" data-c="1">${esc(okLabel)}</button></div>`, { cls: 'sm' }); m.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { closeLayer(m); res(b.dataset.c === '1'); } }); }); }
@@ -133,3 +139,7 @@ function funnify(root) {
     delete h.dataset.fun;
   });
 }
+
+// line icons drawn in code (replace emoji so the top bar looks consistent)
+const ICON_USER = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+const ICON_BAG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>';
