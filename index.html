@@ -1383,6 +1383,31 @@ label.f, .mono, .tiny.upper, th { font-family: var(--f-mono); }
   .topbar .logo, .topbar .iconbtn { width: 56px; height: 56px; min-width: 56px; padding: 0; display: grid; place-items: center; }
   .topbar .logo svg { width: 56px; height: 56px; }
 }
+
+/* ---------- phone fixes (v20 final pass) ---------- */
+/* info cards: one readable style for all three */
+.infocard, .infocard:nth-child(n) { background: #FFFFFF !important; color: var(--ink) !important; }
+.infocard h3 { color: var(--ink) !important; }
+.infocard p { color: #3A3D42 !important; opacity: 1 !important; }
+.infocard::before { display: none !important; }
+
+@media (max-width: 700px) {
+  /* tables become stacked cards: thumbnail, title and status each get their own line */
+  .card .t thead { display: none; }
+  .card .t, .card .t tbody { display: block; width: 100%; }
+  .card .t tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px; border-bottom: 2px dashed #d8d8d8; }
+  .card .t tr:last-child { border-bottom: 0; }
+  .card .t td { display: block; padding: 0; border: 0; min-width: 0; }
+  .card .t td:first-child:has(img) { flex: 0 0 64px; }
+  .card .t td:first-child img { width: 64px !important; height: 80px !important; }
+  .card .t td:nth-child(2) { flex: 1 1 160px; }
+  .card .t td:last-child { width: 100%; }
+  /* profile: store and payout sections stack, edges line up */
+  .grid2 { grid-template-columns: 1fr !important; gap: 18px !important; }
+  .grid2 > .card { width: 100%; min-width: 0; }
+  .card .row { flex-wrap: wrap; }
+  .card input, .card textarea { max-width: 100%; }
+}
 </style></head><body><div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.93.3/dist/umd/supabase.min.js"></script>
 <script></script>
@@ -2037,7 +2062,9 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 
   API.getSeller = async function (key) {
     if (!live()) return demo.getSeller(key);
-    const { data } = await Auth.client.from('profiles').select('id').or(`shop_handle.eq.${key},id.eq.${key}`).maybeSingle();
+    const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(key));
+    const q = Auth.client.from('profiles').select('id');
+    const { data } = await (isId ? q.eq('id', key) : q.eq('shop_handle', String(key))).maybeSingle();
     if (data) return sellerFor(data.id);
     return demo.getSeller(key);
   };
@@ -2104,7 +2131,7 @@ function mountShell() {
     <div><div style="font-family:var(--f-display);font-size:30px;color:var(--yellow)">${esc(CFG.brand.name)}</div><div class="mono tiny" style="opacity:.7">Sellers keep 100%. No commission. ${esc(CFG.brand.tagline)}</div></div>
     <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Socials</b><a href="${esc(CFG.brand.instagram)}" target="_blank" rel="noopener">Instagram ↗</a></div>
     <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Contact &amp; Help</b><a href="mailto:${esc(CFG.brand.email)}">${esc(CFG.brand.email)}</a><a href="#" data-act="open-account" data-tab="help">Help &amp; FAQ</a></div>
-    <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Sellers</b><a href="#/seller">Seller Studio →</a><a href="#/info/terms">Terms &amp; Policies</a></div>
+    <div class="col gap-s"><b class="mono tiny upper" style="color:#999">Sellers</b><a href="#/info/terms">Terms &amp; Policies</a></div>
   </div></footer>`;
   bindLogo(); fillHeaderSelects(); updateBadges();
 }
@@ -2571,7 +2598,7 @@ ACT['o-deliver'] = async el => { await API.markDelivered(el.dataset.id); toast('
 /* ---------- PAYOUTS ---------- */
 async function sPayouts(pane) {
   const p = await API.payouts(S.seller.id), s = await API.getSeller(S.seller.id), hasBank = s.bank.account && s.bank.ifsc;
-  pane.innerHTML = `${head('Payouts', `<button class="btn sm" data-act="settle">Demo: settle delivered orders</button>`)}
+  pane.innerHTML = `${head('Payouts')}
   <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>${money(p.pending)}</b><span>Pending payout</span></div><div class="stat"><b>${money(p.total)}</b><span>Total paid (all time)</span></div></div>
   ${hasBank ? '' : `<div class="card pad row between" style="background:#EED9D9;margin-bottom:18px"><span>⚠ Add your bank details so payouts can reach you.</span><a class="btn sm" href="#/seller/profile">Add details</a></div>`}
   <div class="card" style="overflow:auto"><table class="t"><thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody>${p.history.map(h => `<tr><td class="mono">${h.id}</td><td>${fmtDate(h.date)}</td><td><b>${money(h.amount)}</b></td><td><span class="status ${h.status === 'Paid' ? 'delivered' : 'pending'}">${h.status}</span></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty">No payouts yet</div></td></tr>'}</tbody></table></div>
