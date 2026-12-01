@@ -1910,7 +1910,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
     photos: r.photos || [], coverIdx: 0, video: null,
     gender: r.gender || 'men', category: r.category || '', condition: r.condition || 4, grail: !!r.grail,
     tags: r.tags || [], length: r.length || '', chest: r.chest || '', waist: r.waist || '', inseam: r.inseam || '', fit: r.fit || '',
-    createdAt: Date.parse(r.created_at) || Date.now(), bidCount: 0
+    createdAt: Date.parse(r.created_at) || Date.now(), bidCount: 0, topBid: null, dropId: null, bids: []
   });
 
   // the shape the screens save -> database columns
@@ -1983,6 +1983,77 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
     await me();
     const { error } = await Auth.client.from('listings').update({ status: 'removed' }).eq('id', id);
     if (error) throw new Error(error.message);
+  };
+
+  // ---------- buyer side: live listings from Supabase ----------
+  const demo = { search: API.search, getListing: API.getListing, listingsByIds: API.listingsByIds, curation: API.curation, getSeller: API.getSeller };
+  const live = () => !!Auth.client;
+  const LIVE_COLS = '*';
+
+  // seller profile for shop pages; keeps the demo fields the screens expect, with real name and handle
+  async function sellerFor(sellerId) {
+    const { data } = await Auth.client.from('profiles').select('id, full_name, email, shop_name, shop_handle, seller_status').eq('id', sellerId).maybeSingle();
+    if (!data) return null;
+    const base = (await API.demoUsers()).sellers[0] || {};
+    return { ...base, id: data.id, name: data.shop_name || data.full_name || 'Seller', handle: data.shop_handle || (data.email || 'seller').split('@')[0], pfp: null };
+  }
+
+  API.search = async function (o = {}) {
+    if (!live()) return demo.search(o);
+    let q = Auth.client.from('listings').select(LIVE_COLS).eq('status', 'live');
+    if (o.gender) q = q.eq('gender', o.gender);
+    if (o.category) q = q.eq('category', o.category);
+    if (o.size) q = q.eq('size', o.size);
+    if (o.sellerId) q = q.eq('seller_id', o.sellerId);
+    if (o.grail) q = q.eq('grail', true);
+    if (o.mode) q = q.eq('mode', o.mode);
+    if (o.tag) q = q.contains('tags', [o.tag]);
+    const term = (o.q || '').trim().replace(/[,()%*]/g, ' ');
+    if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`);
+    if (o.sort === 'low') q = q.order('price', { ascending: true, nullsFirst: false });
+    else if (o.sort === 'high') q = q.order('price', { ascending: false, nullsFirst: false });
+    else q = q.order('created_at', { ascending: false });
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return data.map(toApp);
+  };
+
+  API.getListing = async function (id) {
+    if (!live()) return demo.getListing(id);
+    const { data, error } = await Auth.client.from('listings').select(LIVE_COLS).eq('id', id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    const l = toApp(data);
+    return { ...l, seller: await sellerFor(l.sellerId), available: l.status === 'active', bids: [] };
+  };
+
+  API.listingsByIds = async function (ids) {
+    if (!live()) return demo.listingsByIds(ids);
+    if (!ids || !ids.length) return [];
+    const { data, error } = await Auth.client.from('listings').select(LIVE_COLS).in('id', ids);
+    if (error) throw new Error(error.message);
+    return data.map(toApp);
+  };
+
+  API.getSeller = async function (key) {
+    if (!live()) return demo.getSeller(key);
+    const { data } = await Auth.client.from('profiles').select('id').or(`shop_handle.eq.${key},id.eq.${key}`).maybeSingle();
+    if (data) return sellerFor(data.id);
+    return demo.getSeller(key);
+  };
+
+  API.curation = async function () {
+    const c = await demo.curation.call(API);
+    if (!live()) return c;
+    const all = await API.search({});
+    const pick = (fn, n) => all.filter(fn).slice(0, n);
+    c.newGrails = pick(l => l.grail, 6);
+    c.rare = pick(l => l.grail, 6);
+    c.bidding = pick(l => l.mode === 'bid', 6);
+    c.men = pick(l => l.gender === 'men', 10);
+    c.women = pick(l => l.gender === 'women', 10);
+    c.counts = { men: all.filter(l => l.gender === 'men').length, women: all.filter(l => l.gender === 'women').length };
+    return c;
   };
 })();
 
